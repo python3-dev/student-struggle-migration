@@ -34,6 +34,10 @@ from src.app.modules.taxonomy.models import Term
 from src.app.modules.links import PostAuthorLink, PostTermLink
 from src.app.modules.webhooks.models import WebhookEndpoint
 from src.app.modules.audit.models import AuditLog
+from src.app.core.limiter import limiter
+
+
+limiter.enabled = False
 
 # 2. Configure Test Database
 TEST_DB_NAME = "cms_test"

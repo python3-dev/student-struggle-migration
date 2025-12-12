@@ -14,6 +14,8 @@ from src.app.modules.auth.models import User
 from src.app.modules.authors.models import Author
 from src.app.modules.posts.models import Post
 
+from unittest.mock import AsyncMock, MagicMock, patch
+from src.app.modules.posts.models import Post
 
 @pytest.mark.anyio
 async def test_read_public_posts(
@@ -254,3 +256,145 @@ async def test_public_author_scenarios(client: AsyncClient, session):
     # 4. 404 Posts (Author missing)
     res = await client.get(f"{settings.API_V1_STR}/authors/missing/posts")
     assert res.status_code == 404
+
+@pytest.mark.anyio
+async def test_get_analytics_config(client: AsyncClient):
+    """Test the analytics config endpoint."""
+    res = await client.get(f"{settings.API_V1_STR}/system/analytics-config")
+    assert res.status_code == 200
+    data = res.json()
+    assert "ga_measurement_id" in data
+    assert "chartbeat_uid" in data
+
+@pytest.mark.anyio
+async def test_post_detail_preview_logic(client: AsyncClient, session):
+    """
+    Covers get_post_detail lines 130-141:
+    - Draft post access without token (404)
+    - Draft post access with valid token (200 + Cache-Control)
+    - Draft post access with invalid token (403)
+    """
+    author = Author(name="Preview", slug="preview")
+    session.add(author)
+    await session.commit()
+    
+    # Create Draft Post
+    post = Post(
+        title="Draft Post", 
+        slug="draft-post", 
+        content=[], 
+        guid="draft", 
+        permalink="draft", 
+        status="draft" # Important
+    )
+    session.add(post)
+    await session.commit()
+    await session.refresh(post)
+
+    # 1. Access Draft without token -> 404
+    res = await client.get(f"{settings.API_V1_STR}/posts/{post.slug}")
+    assert res.status_code == 404
+
+    # 2. Access Draft with VALID token
+    # Mock verify_preview_token to return True
+    with patch("src.app.api.public.verify_preview_token", return_value=True):
+        res = await client.get(f"{settings.API_V1_STR}/posts/{post.slug}?preview_token=valid")
+        assert res.status_code == 200
+        assert res.json()["title"] == "Draft Post"
+        assert res.headers["Cache-Control"] == "no-store"
+
+    # 3. Access Draft with INVALID token
+    # Mock verify_preview_token to return False
+    with patch("src.app.api.public.verify_preview_token", return_value=False):
+        res = await client.get(f"{settings.API_V1_STR}/posts/{post.slug}?preview_token=invalid")
+        assert res.status_code == 403
+        assert "Invalid or expired" in res.json()["detail"]
+
+@pytest.mark.anyio
+async def test_post_detail_404(client: AsyncClient):
+    """Covers line 127: Post not found."""
+    res = await client.get(f"{settings.API_V1_STR}/posts/non-existent-slug")
+    assert res.status_code == 404
+
+@pytest.mark.anyio
+async def test_related_posts_logic(client: AsyncClient, session):
+    """
+    Covers get_related_posts.
+    """
+    author = Author(name="Rel", slug="rel")
+    session.add(author)
+    await session.commit()
+
+    p1 = Post(title="P1", slug="p1", content=[], guid="p1", permalink="p1", status="publish", embedding=None)
+    p2 = Post(title="P2", slug="p2", content=[], guid="p2", permalink="p2", status="publish")
+    session.add(p1)
+    session.add(p2)
+    await session.commit()
+
+    # Scenario 1: Fallback (No embedding)
+    res = await client.get(f"{settings.API_V1_STR}/posts/p1/related")
+    assert res.status_code == 200
+    assert len(res.json()["data"]) == 1
+
+    # Scenario 2: Vector Search
+    # FIX: Use 384 dimensions to match default FastEmbed/PGVector settings
+    embedding_vec = [0.1] * 384 
+    p3 = Post(title="P3", slug="p3", content=[], guid="p3", permalink="p3", status="publish", embedding=embedding_vec)
+    session.add(p3)
+    await session.commit()
+
+    # We patch get_paginated_posts to verify the logic flow reaches the vector query path
+    with patch("src.app.api.public.get_paginated_posts", new_callable=AsyncMock) as mock_paginate:
+        mock_paginate.return_value = {"data": [], "count": 0}
+        
+        res = await client.get(f"{settings.API_V1_STR}/posts/p3/related")
+        assert res.status_code == 200
+        # If called, it means we passed the embedding check
+        assert mock_paginate.called
+
+@pytest.mark.anyio
+async def test_search_posts_mocked(client: AsyncClient, session):
+    """
+    Covers search_posts by overriding the DB dependency to mock SQL execution.
+    """
+    # Import inside test to avoid early binding issues
+    from src.app.core.db import get_db
+    from src.app.main import app
+
+    async def override_get_db():
+        mock_session = AsyncMock()
+
+        # FIX: Populate all required fields for PostPublic schema
+        mock_post = Post(
+            title="Hit", 
+            slug="hit", 
+            content=[], 
+            status="publish",
+            guid="unique-guid-123", # Required
+            permalink="/hit"        # Required
+        )
+        # Pre-fill relations to avoid Greenlet error
+        mock_post.authors = []
+        mock_post.terms = []
+        mock_post.featured_media = []
+
+        mock_row = (mock_post, 0.9, "<b>Hit</b>")
+
+        mock_result_1 = MagicMock()
+        mock_result_1.all.return_value = [mock_row]
+
+        mock_result_2 = MagicMock()
+        mock_result_2.scalar_one.return_value = 1
+
+        mock_session.execute.side_effect = [mock_result_1, mock_result_2]
+        yield mock_session
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        res = await client.get(f"{settings.API_V1_STR}/search?q=test")
+        assert res.status_code == 200
+        data = res.json()
+        assert data["count"] == 1
+        assert data["data"][0]["headline"] == "<b>Hit</b>"
+    finally:
+        app.dependency_overrides = {}

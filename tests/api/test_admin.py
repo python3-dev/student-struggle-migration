@@ -7,6 +7,7 @@
 
 from uuid import uuid4
 
+
 import pytest
 from httpx import AsyncClient, Response
 
@@ -14,6 +15,10 @@ from src.app.core.config import settings
 from src.app.modules.authors.models import Author
 from src.app.modules.posts.models import Post
 from src.app.modules.taxonomy.models import Term
+
+from unittest.mock import AsyncMock, patch
+from src.app.api.admin import run_post_embedding_task, run_term_embedding_task
+from src.app.modules.posts.models import PostRevision
 
 
 @pytest.mark.anyio
@@ -646,3 +651,216 @@ async def test_admin_posts_complex_logic(client: AsyncClient, session, editor_to
         headers=editor_token_headers
     )
     assert res.status_code == 404
+
+@pytest.mark.anyio
+async def test_post_revisions_workflow(
+    client: AsyncClient, session, editor_token_headers: dict[str, str]
+):
+    """
+    Covers:
+    - Listing revisions (admin.py: 261-267)
+    - Reverting revisions (admin.py: 279-324)
+    """
+    # 1. Setup: Create Author & Post
+    author = Author(name="Rev Author", slug="rev-auth")
+    session.add(author)
+    await session.commit()
+    await session.refresh(author)
+
+    # Create Initial Post (Version 1)
+    res = await client.post(
+        f"{settings.API_V1_STR}/admin/posts",
+        json={
+            "post_in": {
+                "title": "Version 1",
+                "slug": "v1",
+                "content": [{"type": "paragraph", "text": "Content V1"}],
+                "status": "publish",
+                "language": "en"
+            },
+            "author_ids": [str(author.id)],
+            "term_ids": []
+        },
+        headers=editor_token_headers
+    )
+    assert res.status_code == 200
+    post_id = res.json()["id"]
+
+    # 2. Update Post to create a Revision (Version 2)
+    # The 'update_post' endpoint in admin.py creates a PostRevision of the *previous* state
+    res = await client.patch(
+        f"{settings.API_V1_STR}/admin/posts/{post_id}",
+        json={
+            "post_update": {
+                "title": "Version 2",
+                "content": [{"type": "paragraph", "text": "Content V2"}]
+            }
+        },
+        headers=editor_token_headers
+    )
+    assert res.status_code == 200
+    assert res.json()["title"] == "Version 2"
+
+    # 3. List Revisions
+    res = await client.get(
+        f"{settings.API_V1_STR}/admin/posts/{post_id}/revisions",
+        headers=editor_token_headers
+    )
+    assert res.status_code == 200
+    revisions = res.json()
+    assert len(revisions) >= 1
+    # The revision should contain the data from Version 1
+    target_revision_id = revisions[0]["id"]
+    assert revisions[0]["title"] == "Version 1"
+
+    # 4. Revert to Revision (Go back to Version 1)
+    res = await client.post(
+        f"{settings.API_V1_STR}/admin/posts/{post_id}/revisions/{target_revision_id}/revert",
+        headers=editor_token_headers
+    )
+    assert res.status_code == 200
+    reverted_post = res.json()
+    
+    # Verify Content is back to V1
+    assert reverted_post["title"] == "Version 1"
+    
+    # Verify a new revision was created for V2 (the state we left)
+    res = await client.get(
+        f"{settings.API_V1_STR}/admin/posts/{post_id}/revisions",
+        headers=editor_token_headers
+    )
+    new_revisions = res.json()
+    assert len(new_revisions) == len(revisions) + 1
+    assert new_revisions[0]["title"] == "Version 2"
+
+@pytest.mark.anyio
+async def test_revert_revision_errors(
+    client: AsyncClient, session, editor_token_headers: dict[str, str]
+):
+    """
+    Covers error branches in revert_post_revision.
+    """
+    # Setup
+    author = Author(name="Err", slug="err")
+    session.add(author)
+    await session.commit()
+    
+    # Create Post
+    post = Post(title="P", slug="p", content=[], guid="g", permalink="p")
+    session.add(post)
+    await session.commit()
+    await session.refresh(post)
+
+    # 1. Post Not Found
+    res = await client.post(
+        f"{settings.API_V1_STR}/admin/posts/{uuid4()}/revisions/{uuid4()}/revert",
+        headers=editor_token_headers
+    )
+    assert res.status_code == 404
+
+    # 2. Revision Not Found
+    res = await client.post(
+        f"{settings.API_V1_STR}/admin/posts/{post.id}/revisions/{uuid4()}/revert",
+        headers=editor_token_headers
+    )
+    assert res.status_code == 404
+
+    # 3. Revision belongs to different post
+    # Create another post and a revision for it
+    post2 = Post(title="P2", slug="p2", content=[], guid="g2", permalink="p2")
+    session.add(post2)
+    await session.commit()
+    await session.refresh(post2)
+    
+    rev = PostRevision(post_id=post2.id, title="RevP2", slug="revp2", content=[])
+    session.add(rev)
+    await session.commit()
+    await session.refresh(rev)
+
+    # Try to apply P2's revision to P1
+    res = await client.post(
+        f"{settings.API_V1_STR}/admin/posts/{post.id}/revisions/{rev.id}/revert",
+        headers=editor_token_headers
+    )
+    assert res.status_code == 400
+    assert "Revision does not belong to this post" in res.json()["detail"]
+
+@pytest.mark.anyio
+async def test_background_task_helpers(session):
+    """
+    Directly tests the async helper functions used in background tasks.
+    (admin.py lines 42-52)
+    """
+    # Setup Data
+    term = Term(name="BG Term", slug="bg-term", taxonomy="tag")
+    post = Post(title="BG Post", slug="bg-post", content=[], guid="bg", permalink="bg")
+    session.add(term)
+    session.add(post)
+    await session.commit()
+    await session.refresh(term)
+    await session.refresh(post)
+
+    # Mock the embedding services to avoid actual API calls/DB heavy lifting
+    # assuming update_term_embedding / update_post_embedding are imported in admin.py
+    with patch("src.app.api.admin.update_term_embedding", new_callable=AsyncMock) as mock_term_emb:
+        await run_term_embedding_task(term.id)
+        mock_term_emb.assert_called_once()
+
+    with patch("src.app.api.admin.update_post_embedding", new_callable=AsyncMock) as mock_post_emb:
+        await run_post_embedding_task(post.id)
+        mock_post_emb.assert_called_once()
+
+@pytest.mark.anyio
+async def test_ai_agent_endpoints(
+    client: AsyncClient, session, editor_token_headers: dict[str, str]
+) -> None:
+    # 1. Create DB Post
+    post = Post(title="AI Post", slug="ai", content=[], guid="ai", permalink="ai", status="publish")
+    session.add(post)
+    await session.commit()
+    
+    # 2. Create Transient Mock Object (NOT attached to session)
+    mock_post = Post(
+        id=post.id,
+        title=post.title,
+        slug=post.slug,
+        content=post.content,
+        guid=post.guid,
+        permalink=post.permalink,
+        status=post.status,
+        created_at=post.created_at,
+        updated_at=post.updated_at,
+        published_at=post.published_at
+    )
+    # Manually populate to satisfy Pydantic serialization
+    mock_post.authors = []
+    mock_post.terms = []
+    mock_post.featured_media = []
+
+    # Mock Services
+    with patch("src.app.api.admin.ai_agent") as mock_agent, \
+         patch("src.app.api.admin.query_service") as mock_query:
+        
+        # Return the SAFE mock object
+        mock_query.search_posts_by_block = AsyncMock(return_value=[mock_post])
+        mock_query.get_stats_by_block_type = AsyncMock(return_value=[{"type": "text", "count": 1}])
+        
+        tag_id = uuid4()
+        link_id = uuid4()
+        mock_agent.suggest_tags = AsyncMock(return_value=[{"id": tag_id, "name": "AI", "score": 0.9}])
+        mock_agent.suggest_links = AsyncMock(return_value=[{"id": link_id, "title": "X", "slug": "x", "score": 0.9}])
+        mock_agent.analyze_seo = AsyncMock(return_value={"score": 100, "summary": "G", "suggestions": [], "optimized_titles": [], "seo_description": "D"})
+
+        # Run Tests
+        res = await client.get(
+            f"{settings.API_V1_STR}/admin/posts/search/blocks?type=paragraph&q=hello",
+            headers=editor_token_headers
+        )
+
+        assert res.status_code == 200
+        
+        res = await client.get(f"{settings.API_V1_STR}/admin/stats/blocks", headers=editor_token_headers)
+        assert res.status_code == 200
+        
+        res = await client.get(f"{settings.API_V1_STR}/admin/posts/{post.id}/agents/tags", headers=editor_token_headers)
+        assert res.status_code == 200

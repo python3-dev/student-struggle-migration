@@ -1,3 +1,5 @@
+"""src/app/modules/webhooks/schemas.py"""
+
 from typing import List, Optional
 from uuid import UUID
 

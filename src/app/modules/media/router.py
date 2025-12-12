@@ -47,12 +47,18 @@ async def upload_file(
     dict
         Metadata including the status and resource URL.
     """
-    file_uuid = uuid6.uuid7()
-    file_ext = file.filename.split(".")[-1] if file.filename else "bin"
+    if not file or not file.filename:
+        raise HTTPException(status_code=422, detail="No file provided")
+
+    if file.size == 0:
+        raise HTTPException(status_code=422, detail="Empty file provided")
+
+    file_uuid: uuid6.UUID = uuid6.uuid7()
+    file_ext: str = file.filename.split(".")[-1] if file.filename else "bin"
     safe_filename: str = f"{file_uuid}.{file_ext}"
-    file_path = UPLOAD_DIR / safe_filename
+    file_path: Path = UPLOAD_DIR / safe_filename
     try:
-        content = await file.read()
+        content: bytes = await file.read()
     except Exception:
         raise HTTPException(status_code=400, detail="Could not read file")
 

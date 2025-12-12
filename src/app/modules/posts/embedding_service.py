@@ -1,6 +1,7 @@
 import logging
 from uuid import UUID
 
+import numpy as np
 from fastembed import TextEmbedding  # type: ignore
 from sqlalchemy import text
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -64,7 +65,7 @@ async def generate_vector(text_content: str) -> list[float]:
     if not text_content:
         return [0.0] * 384
     embedding_list = list(_embedding_model.embed([text_content]))
-    return embedding_list[0].tolist()
+    return np.array(embedding_list[0]).tolist()
 
 
 async def update_post_embedding(post_id: UUID, session: AsyncSession) -> None:

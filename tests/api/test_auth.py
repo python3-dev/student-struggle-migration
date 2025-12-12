@@ -53,6 +53,7 @@ async def test_rate_limiting_login(client: AsyncClient) -> None:
     but here we expect 400 (Bad Creds) or 429 depending on config.
     Assuming the limiter is active on the app.
     """
+    limiter.enabled = True # FORCE ENABLE
     # Attempt 10 logins rapidly
     for _ in range(10):
         await client.post(

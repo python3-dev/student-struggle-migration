@@ -87,7 +87,12 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 minversion = "6.0"
-addopts = "-ra -q --asyncio-mode=auto"
+addopts = [
+    "-ra -q --asyncio-mode=auto",
+    "--cov-branch",
+    "--cov=src.app",
+    "--cov-report=term-missing",
+]
 testpaths = ["tests"]
 pythonpath = ["src"]
 

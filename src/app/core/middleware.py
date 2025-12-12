@@ -27,6 +27,10 @@ class EdgeCacheMiddleware(BaseHTTPMiddleware):
         """
         response: Response = await call_next(request)
 
+        existing_cc = response.headers.get("Cache-Control", "")
+        if "no-store" in existing_cc or "private" in existing_cc:
+            return response
+
         # Apply caching only to successful public GET requests
         if (
             request.method == "GET"
@@ -34,9 +38,6 @@ class EdgeCacheMiddleware(BaseHTTPMiddleware):
             and not request.url.path.startswith("/api/v1/admin")
             and not request.url.path.startswith("/api/v1/auth")
         ):
-            # public: cacheable by shared caches (CDNs)
-            # max-age: freshness duration in seconds
-            # stale-while-revalidate: grace period to serve stale content while updating
             cache_control = (
                 f"public, max-age={self.max_age}, "
                 f"stale-while-revalidate={self.stale_while_revalidate}"

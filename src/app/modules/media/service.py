@@ -31,14 +31,16 @@ def analyze_image(
 
             width, height = img.size
 
-            small_img = img.resize((32, 32))
+            small_img: Image.Image = img.resize((32, 32))
+
+            buffered = io.BytesIO()
+            small_img.save(buffered, format="JPEG")
+            buffered.seek(0)
 
             hash_str = blurhash.encode(
-                image=io.BytesIO(small_img.tobytes()),
+                image=buffered,
                 x_components=4,
                 y_components=3,
-                width=32,
-                height=32,
             )
 
             return width, height, hash_str

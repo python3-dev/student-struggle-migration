@@ -1,6 +1,7 @@
 from typing import Any, List, Optional
 
 from sqlalchemy import text
+from sqlalchemy.orm import selectinload
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -72,12 +73,19 @@ class PostQueryService:
         # Execute raw SQL but map results back to the SQLModel Entity
         stmt = text(query)
 
-        # We fetch the IDs first or full objects.
-        # Using from_statement to map directly to Post model is cleanest.
-        result = await session.execute(select(Post).from_statement(stmt), params)
+        statement = (
+            select(Post)
+            .from_statement(stmt)
+            .options(
+                selectinload(Post.authors),
+                selectinload(Post.terms),
+                selectinload(Post.featured_media),
+            )
+        )
+        result = await session.execute(statement, params)
         return result.scalars().all()  # type: ignore
 
-    async def get_stats_by_block_type(self, session: AsyncSession) -> List[dict]:
+    async def get_stats_by_block_type(self, session: AsyncSession) -> list[dict]:
         """
         Aggregate statistics on content usage.
         Example: How many 'image' blocks exist across all posts?
