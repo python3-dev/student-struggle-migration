@@ -1,0 +1,3 @@
+# This file is optional if config is in pyproject.toml, 
+# but good for IDEs that look for specific config files.
+line-length = 88

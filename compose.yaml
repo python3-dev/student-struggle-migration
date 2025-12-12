@@ -1,0 +1,23 @@
+services:
+  db:
+    image: pgvector/pgvector:pg18
+    container_name: cms_db
+    restart: always
+    shm_size: 1g
+    environment:
+      POSTGRES_USER: cms_user
+      POSTGRES_PASSWORD: secure_dev_password
+      POSTGRES_DB: cms_db
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cms_user -d cms_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:

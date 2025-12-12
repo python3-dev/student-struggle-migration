@@ -1,0 +1,297 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.12, pytest-9.0.2, pluggy-1.6.0
+rootdir: /home/pratheesh/CPI-M/SFI/student-struggle-migration
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.12.0, asyncio-1.3.0, cov-7.0.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 55 items
+
+tests/api/test_admin.py ..................                               [ 32%]
+tests/api/test_auth.py ............                                      [ 54%]
+tests/api/test_media.py .F.                                              [ 60%]
+tests/api/test_public.py .........                                       [ 76%]
+tests/api/test_security_rls.py F                                         [ 78%]
+tests/unit/test_core.py .....F......                                     [100%]
+
+=================================== FAILURES ===================================
+__________________________ test_media_upload_failure ___________________________
+tests/api/test_media.py:54: in test_media_upload_failure
+    assert response.status_code == 422  # Validation Error
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   assert 500 == 422
+E    +  where 500 = <Response [500 Internal Server Error]>.status_code
+----------------------------- Captured stderr call -----------------------------
+INFO:httpx:HTTP Request: POST http://test/api/v1/media/upload "HTTP/1.1 500 Internal Server Error"
+------------------------------ Captured log call -------------------------------
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/v1/media/upload "HTTP/1.1 500 Internal Server Error"
+______________________ test_rls_post_creation_and_access _______________________
+tests/api/test_security_rls.py:113: in test_rls_post_creation_and_access
+    await session.expire_all()
+E   TypeError: object NoneType can't be used in 'await' expression
+----------------------------- Captured stderr call -----------------------------
+ERROR:sqlalchemy.pool.impl.AsyncAdaptedQueuePool:Exception terminating connection <AdaptedConnection <asyncpg.connection.Connection object at 0x7b84a6a26030>>
+Traceback (most recent call last):
+  File "/home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/sqlalchemy/pool/base.py", line 372, in _close_connection
+    self._dialect.do_terminate(connection)
+  File "/home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 1127, in do_terminate
+    dbapi_connection.terminate()
+  File "/home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/sqlalchemy/connectors/asyncio.py", line 402, in terminate
+    self.await_(asyncio.shield(self._terminate_graceful_close()))  # type: ignore[attr-defined] # noqa: E501
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py", line 132, in await_only
+    return current.parent.switch(awaitable)  # type: ignore[no-any-return,attr-defined] # noqa: E501
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py", line 196, in greenlet_spawn
+    value = await result
+            ^^^^^^^^^^^^
+  File "/home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 912, in _terminate_graceful_close
+    await self._connection.close(timeout=2)
+  File "/home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/asyncpg/connection.py", line 1513, in close
+    await self._protocol.close(timeout)
+  File "asyncpg/protocol/protocol.pyx", line 617, in close
+  File "asyncpg/protocol/protocol.pyx", line 650, in asyncpg.protocol.protocol.BaseProtocol._request_cancel
+  File "/home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/asyncpg/connection.py", line 1682, in _cancel_current_command
+    self._cancellations.add(self._loop.create_task(self._cancel(waiter)))
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pratheesh/.local/share/uv/python/cpython-3.12.12-linux-x86_64-gnu/lib/python3.12/asyncio/base_events.py", line 455, in create_task
+    self._check_closed()
+  File "/home/pratheesh/.local/share/uv/python/cpython-3.12.12-linux-x86_64-gnu/lib/python3.12/asyncio/base_events.py", line 545, in _check_closed
+    raise RuntimeError('Event loop is closed')
+RuntimeError: Event loop is closed
+ERROR:src.app.modules.posts.embedding_service:Failed to generate embedding for Post 019afabb-71af-7a75-a4d8-d6fa71c28590: Task <Task pending name='starlette.middleware.base.BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.coro' coro=<BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.coro() running at /home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/starlette/middleware/base.py:144> cb=[TaskGroup._spawn.<locals>.task_done() at /home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:805]> got Future <Future pending cb=[BaseProtocol._on_waiter_completed()]> attached to a different loop
+INFO:httpx:HTTP Request: POST http://test/api/v1/admin/posts "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://test/api/v1/posts/019afabb-71af-7a75-a4d8-d6fa71c28590 "HTTP/1.1 404 Not Found"
+INFO:httpx:HTTP Request: PATCH http://test/api/v1/admin/posts/019afabb-71af-7a75-a4d8-d6fa71c28590 "HTTP/1.1 200 OK"
+------------------------------ Captured log call -------------------------------
+ERROR    sqlalchemy.pool.impl.AsyncAdaptedQueuePool:base.py:376 Exception terminating connection <AdaptedConnection <asyncpg.connection.Connection object at 0x7b84a6a26030>>
+Traceback (most recent call last):
+  File "/home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/sqlalchemy/pool/base.py", line 372, in _close_connection
+    self._dialect.do_terminate(connection)
+  File "/home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 1127, in do_terminate
+    dbapi_connection.terminate()
+  File "/home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/sqlalchemy/connectors/asyncio.py", line 402, in terminate
+    self.await_(asyncio.shield(self._terminate_graceful_close()))  # type: ignore[attr-defined] # noqa: E501
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py", line 132, in await_only
+    return current.parent.switch(awaitable)  # type: ignore[no-any-return,attr-defined] # noqa: E501
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py", line 196, in greenlet_spawn
+    value = await result
+            ^^^^^^^^^^^^
+  File "/home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 912, in _terminate_graceful_close
+    await self._connection.close(timeout=2)
+  File "/home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/asyncpg/connection.py", line 1513, in close
+    await self._protocol.close(timeout)
+  File "asyncpg/protocol/protocol.pyx", line 617, in close
+  File "asyncpg/protocol/protocol.pyx", line 650, in asyncpg.protocol.protocol.BaseProtocol._request_cancel
+  File "/home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/asyncpg/connection.py", line 1682, in _cancel_current_command
+    self._cancellations.add(self._loop.create_task(self._cancel(waiter)))
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pratheesh/.local/share/uv/python/cpython-3.12.12-linux-x86_64-gnu/lib/python3.12/asyncio/base_events.py", line 455, in create_task
+    self._check_closed()
+  File "/home/pratheesh/.local/share/uv/python/cpython-3.12.12-linux-x86_64-gnu/lib/python3.12/asyncio/base_events.py", line 545, in _check_closed
+    raise RuntimeError('Event loop is closed')
+RuntimeError: Event loop is closed
+ERROR    src.app.modules.posts.embedding_service:embedding_service.py:99 Failed to generate embedding for Post 019afabb-71af-7a75-a4d8-d6fa71c28590: Task <Task pending name='starlette.middleware.base.BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.coro' coro=<BaseHTTPMiddleware.__call__.<locals>.call_next.<locals>.coro() running at /home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/starlette/middleware/base.py:144> cb=[TaskGroup._spawn.<locals>.task_done() at /home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:805]> got Future <Future pending cb=[BaseProtocol._on_waiter_completed()]> attached to a different loop
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/v1/admin/posts "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: GET http://test/api/v1/posts/019afabb-71af-7a75-a4d8-d6fa71c28590 "HTTP/1.1 404 Not Found"
+INFO     httpx:_client.py:1740 HTTP Request: PATCH http://test/api/v1/admin/posts/019afabb-71af-7a75-a4d8-d6fa71c28590 "HTTP/1.1 200 OK"
+___________________________ test_lifespan_db_failure ___________________________
+tests/unit/test_core.py:109: in test_lifespan_db_failure
+    async with lifespan(app):
+               ^^^^^^^^^^^^^
+../../../.local/share/uv/python/cpython-3.12.12-linux-x86_64-gnu/lib/python3.12/contextlib.py:210: in __aenter__
+    return await anext(self.gen)
+           ^^^^^^^^^^^^^^^^^^^^^
+src/app/main.py:75: in lifespan
+    raise e
+src/app/main.py:71: in lifespan
+    await session.execute(text("SELECT 1"))
+.venv/lib/python3.12/site-packages/sqlalchemy/ext/asyncio/session.py:449: in execute
+    result = await greenlet_spawn(
+.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py:201: in greenlet_spawn
+    result = context.throw(*sys.exc_info())
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:2351: in execute
+    return self._execute_internal(
+.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:2239: in _execute_internal
+    conn = self._connection_for_bind(bind)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:2108: in _connection_for_bind
+    return trans._connection_for_bind(engine, execution_options)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<string>:2: in _connection_for_bind
+    ???
+.venv/lib/python3.12/site-packages/sqlalchemy/orm/state_changes.py:137: in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:1187: in _connection_for_bind
+    conn = bind.connect()
+           ^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:3277: in connect
+    return self._connection_cls(self)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:143: in __init__
+    self._dbapi_connection = engine.raw_connection()
+                             ^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:3301: in raw_connection
+    return self.pool.connect()
+           ^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/pool/base.py:447: in connect
+    return _ConnectionFairy._checkout(self)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/pool/base.py:1363: in _checkout
+    with util.safe_reraise():
+         ^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/util/langhelpers.py:224: in __exit__
+    raise exc_value.with_traceback(exc_tb)
+.venv/lib/python3.12/site-packages/sqlalchemy/pool/base.py:1301: in _checkout
+    result = pool._dialect._do_ping_w_event(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:728: in _do_ping_w_event
+    return self.do_ping(dbapi_connection)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:1160: in do_ping
+    dbapi_connection.ping()
+.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:818: in ping
+    self._handle_exception(error)
+.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:799: in _handle_exception
+    raise error
+.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:816: in ping
+    _ = self.await_(self._async_ping())
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py:132: in await_only
+    return current.parent.switch(awaitable)  # type: ignore[no-any-return,attr-defined] # noqa: E501
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py:196: in greenlet_spawn
+    value = await result
+            ^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:825: in _async_ping
+    await tr.start()
+.venv/lib/python3.12/site-packages/asyncpg/transaction.py:146: in start
+    await self._connection.execute(query)
+.venv/lib/python3.12/site-packages/asyncpg/connection.py:354: in execute
+    result = await self._protocol.query(query, timeout)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+asyncpg/protocol/protocol.pyx:369: in query
+    ???
+E   RuntimeError: Task <Task pending name='Task-1226' coro=<test_lifespan_db_failure() running at /home/pratheesh/CPI-M/SFI/student-struggle-migration/tests/unit/test_core.py:109> cb=[_run_until_complete_cb() at /home/pratheesh/.local/share/uv/python/cpython-3.12.12-linux-x86_64-gnu/lib/python3.12/asyncio/base_events.py:181]> got Future <Future pending cb=[BaseProtocol._on_waiter_completed()]> attached to a different loop
+
+During handling of the above exception, another exception occurred:
+tests/unit/test_core.py:117: in test_lifespan_db_failure
+    assert "DB Connection Refused" in str(e)
+E   assert 'DB Connection Refused' in "Task <Task pending name='Task-1226' coro=<test_lifespan_db_failure() running at /home/pratheesh/CPI-M/SFI/student-str...base_events.py:181]> got Future <Future pending cb=[BaseProtocol._on_waiter_completed()]> attached to a different loop"
+E    +  where "Task <Task pending name='Task-1226' coro=<test_lifespan_db_failure() running at /home/pratheesh/CPI-M/SFI/student-str...base_events.py:181]> got Future <Future pending cb=[BaseProtocol._on_waiter_completed()]> attached to a different loop" = str(RuntimeError("Task <Task pending name='Task-1226' coro=<test_lifespan_db_failure() running at /home/pratheesh/CPI-M/SF...ase_events.py:181]> got Future <Future pending cb=[BaseProtocol._on_waiter_completed()]> attached to a different loop"))
+----------------------------- Captured stderr call -----------------------------
+INFO:src.app.main:🚀 Starting CMS Backend...
+ERROR:sqlalchemy.pool.impl.AsyncAdaptedQueuePool:Exception terminating connection <AdaptedConnection <asyncpg.connection.Connection object at 0x7b849960c140>>
+Traceback (most recent call last):
+  File "/home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/sqlalchemy/pool/base.py", line 372, in _close_connection
+    self._dialect.do_terminate(connection)
+  File "/home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 1127, in do_terminate
+    dbapi_connection.terminate()
+  File "/home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/sqlalchemy/connectors/asyncio.py", line 402, in terminate
+    self.await_(asyncio.shield(self._terminate_graceful_close()))  # type: ignore[attr-defined] # noqa: E501
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py", line 132, in await_only
+    return current.parent.switch(awaitable)  # type: ignore[no-any-return,attr-defined] # noqa: E501
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py", line 196, in greenlet_spawn
+    value = await result
+            ^^^^^^^^^^^^
+  File "/home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 912, in _terminate_graceful_close
+    await self._connection.close(timeout=2)
+  File "/home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/asyncpg/connection.py", line 1513, in close
+    await self._protocol.close(timeout)
+  File "asyncpg/protocol/protocol.pyx", line 617, in close
+  File "asyncpg/protocol/protocol.pyx", line 650, in asyncpg.protocol.protocol.BaseProtocol._request_cancel
+  File "/home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/asyncpg/connection.py", line 1682, in _cancel_current_command
+    self._cancellations.add(self._loop.create_task(self._cancel(waiter)))
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pratheesh/.local/share/uv/python/cpython-3.12.12-linux-x86_64-gnu/lib/python3.12/asyncio/base_events.py", line 455, in create_task
+    self._check_closed()
+  File "/home/pratheesh/.local/share/uv/python/cpython-3.12.12-linux-x86_64-gnu/lib/python3.12/asyncio/base_events.py", line 545, in _check_closed
+    raise RuntimeError('Event loop is closed')
+RuntimeError: Event loop is closed
+ERROR:src.app.main:❌ Database connection failed: Task <Task pending name='Task-1226' coro=<test_lifespan_db_failure() running at /home/pratheesh/CPI-M/SFI/student-struggle-migration/tests/unit/test_core.py:109> cb=[_run_until_complete_cb() at /home/pratheesh/.local/share/uv/python/cpython-3.12.12-linux-x86_64-gnu/lib/python3.12/asyncio/base_events.py:181]> got Future <Future pending cb=[BaseProtocol._on_waiter_completed()]> attached to a different loop/home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/_pytest/unraisableexception.py:33: RuntimeWarning: coroutine 'Connection._cancel' was never awaited
+  gc.collect()
+RuntimeWarning: Enable tracemalloc to get the object allocation traceback
+
+------------------------------ Captured log call -------------------------------
+INFO     src.app.main:main.py:67 🚀 Starting CMS Backend...
+ERROR    sqlalchemy.pool.impl.AsyncAdaptedQueuePool:base.py:376 Exception terminating connection <AdaptedConnection <asyncpg.connection.Connection object at 0x7b849960c140>>
+Traceback (most recent call last):
+  File "/home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/sqlalchemy/pool/base.py", line 372, in _close_connection
+    self._dialect.do_terminate(connection)
+  File "/home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 1127, in do_terminate
+    dbapi_connection.terminate()
+  File "/home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/sqlalchemy/connectors/asyncio.py", line 402, in terminate
+    self.await_(asyncio.shield(self._terminate_graceful_close()))  # type: ignore[attr-defined] # noqa: E501
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py", line 132, in await_only
+    return current.parent.switch(awaitable)  # type: ignore[no-any-return,attr-defined] # noqa: E501
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py", line 196, in greenlet_spawn
+    value = await result
+            ^^^^^^^^^^^^
+  File "/home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 912, in _terminate_graceful_close
+    await self._connection.close(timeout=2)
+  File "/home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/asyncpg/connection.py", line 1513, in close
+    await self._protocol.close(timeout)
+  File "asyncpg/protocol/protocol.pyx", line 617, in close
+  File "asyncpg/protocol/protocol.pyx", line 650, in asyncpg.protocol.protocol.BaseProtocol._request_cancel
+  File "/home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/asyncpg/connection.py", line 1682, in _cancel_current_command
+    self._cancellations.add(self._loop.create_task(self._cancel(waiter)))
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pratheesh/.local/share/uv/python/cpython-3.12.12-linux-x86_64-gnu/lib/python3.12/asyncio/base_events.py", line 455, in create_task
+    self._check_closed()
+  File "/home/pratheesh/.local/share/uv/python/cpython-3.12.12-linux-x86_64-gnu/lib/python3.12/asyncio/base_events.py", line 545, in _check_closed
+    raise RuntimeError('Event loop is closed')
+RuntimeError: Event loop is closed
+ERROR    src.app.main:main.py:74 ❌ Database connection failed: Task <Task pending name='Task-1226' coro=<test_lifespan_db_failure() running at /home/pratheesh/CPI-M/SFI/student-struggle-migration/tests/unit/test_core.py:109> cb=[_run_until_complete_cb() at /home/pratheesh/.local/share/uv/python/cpython-3.12.12-linux-x86_64-gnu/lib/python3.12/asyncio/base_events.py:181]> got Future <Future pending cb=[BaseProtocol._on_waiter_completed()]> attached to a different loop
+=============================== warnings summary ===============================
+tests/api/test_admin.py::test_admin_post_errors
+  /home/pratheesh/.local/share/uv/python/cpython-3.12.12-linux-x86_64-gnu/lib/python3.12/asyncio/locks.py:199: RuntimeWarning: coroutine 'Connection._cancel' was never awaited
+    async def wait(self):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/api/test_admin.py::test_admin_term_lifecycle
+  /home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/sqlalchemy/orm/loading.py:278: RuntimeWarning: coroutine 'Connection._cancel' was never awaited
+    result._attributes = result._attributes.union(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/api/test_admin.py::test_post_full_lifecycle
+  sys:1: SAWarning: DELETE statement on table 'posttermlink' expected to delete 1 row(s); 0 were matched.  Please set confirm_deleted_rows=False within the mapper configuration to prevent this warning.
+
+tests/api/test_admin.py::test_admin_create_author
+  /home/pratheesh/.local/share/uv/python/cpython-3.12.12-linux-x86_64-gnu/lib/python3.12/asyncio/locks.py:166: RuntimeWarning: coroutine 'Connection._cancel' was never awaited
+    def __init__(self):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/api/test_admin.py::test_admin_posts_complex_logic
+  /home/pratheesh/.local/share/uv/python/cpython-3.12.12-linux-x86_64-gnu/lib/python3.12/asyncio/selector_events.py:1084: RuntimeWarning: coroutine 'Connection._cancel' was never awaited
+    data = memoryview(data)[n:]
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/api/test_auth.py::test_permission_checks
+  /home/pratheesh/.local/share/uv/python/cpython-3.12.12-linux-x86_64-gnu/lib/python3.12/inspect.py:2549: RuntimeWarning: coroutine 'Connection._cancel' was never awaited
+    pass
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/test_core.py::test_lifespan_db_failure
+  /home/pratheesh/CPI-M/SFI/student-struggle-migration/.venv/lib/python3.12/site-packages/pydantic/_internal/_config.py:330: RuntimeWarning: coroutine 'Connection._cancel' was never awaited
+    return ConfigDict()
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/api/test_media.py::test_media_upload_failure - assert 500 == 422
+FAILED tests/api/test_security_rls.py::test_rls_post_creation_and_access - Ty...
+FAILED tests/unit/test_core.py::test_lifespan_db_failure - assert 'DB Connect...
+================== 3 failed, 52 passed, 7 warnings in 36.63s ===================

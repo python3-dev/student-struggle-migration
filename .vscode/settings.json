@@ -1,0 +1,29 @@
+
+{
+    "editor.formatOnSave": true,
+    "editor.formatOnPaste": true,
+
+    "python.defaultInterpreterPath": ".venv/bin/python",
+    
+    // 1. Disable Pylance's Type Checking and Linting (Keep IntelliSense only)
+    "python.analysis.typeCheckingMode": "off",
+    "python.analysis.diagnosticMode": "openFilesOnly",
+    "python.analysis.extraPaths": ["${workspaceFolder}"],
+    
+    // 2. Configure Ruff for Linting and Formatting
+    "[python]": {
+        "editor.defaultFormatter": "charliermarsh.ruff",
+        "editor.formatOnSave": true,
+        "editor.codeActionsOnSave": {
+            "source.fixAll": "explicit",
+            "source.organizeImports": "explicit"
+        }
+    },
+    
+    // 3. Configure MyPy
+    "mypy-type-checker.args": [
+        "--config-file=pyproject.toml"
+    ],
+    "mypy-type-checker.reportingScope": "workspace",
+    "mypy-type-checker.importStrategy": "fromEnvironment"
+}
